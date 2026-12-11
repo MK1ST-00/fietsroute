@@ -1,0 +1,93 @@
+name: Site en kaartgegevens publiceren
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * 1" # elke maandag 03:17 UTC: verse knooppunten
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tests
+        run: |
+          node --test tests/
+          cd scripts && python3 -m unittest test_tiling test_build_tiles
+
+      - name: Week bepalen (voor de cache)
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      # Bij een gewone push zijn de kaartgegevens van deze week er al: hergebruiken.
+      - name: Kaartgegevens uit cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: tiles-${{ steps.week.outputs.week }}-${{ hashFiles('scripts/build_tiles.py', 'scripts/tiling.py') }}
+
+      - name: osmium installeren
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y osmium-tool
+
+      - name: Kaart van Nederland ophalen (Geofabrik)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: curl -sSfL -o nl.osm.pbf https://download.geofabrik.de/europe/netherlands-latest.osm.pbf
+
+      - name: Alleen fietsnetwerk, natuur, water en grote wegen bewaren
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          osmium tags-filter nl.osm.pbf \
+            n/rcn_ref r/network=rcn \
+            wr/landuse=forest,industrial wr/natural=wood,heath,scrub,wetland,water \
+            wr/leisure=park,nature_reserve w/waterway=river,canal \
+            w/highway=primary,secondary,trunk \
+            -o filtered.osm.pbf
+          osmium add-locations-to-ways filtered.osm.pbf -o located.osm.pbf
+          osmium cat located.osm.pbf -f opl,add_metadata=false -o nl.opl
+          ls -lh nl.osm.pbf filtered.osm.pbf nl.opl
+
+      - name: Tegels bouwen
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          rm -rf data
+          cd scripts && python3 build_tiles.py ../nl.opl ../data
+          du -sh ../data
+
+      - name: Site samenstellen
+        run: |
+          mkdir -p _site
+          cp -r index.html css js data _site/
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

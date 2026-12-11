@@ -22,9 +22,16 @@ Open daarna http://localhost:8080.
 
 De eerste keer in een gebied haalt de site de kaartgegevens op bij OpenStreetMap. Dat kan bij drukte een paar minuten duren. Daarna staan ze 30 dagen in je browser en gaat het snel.
 
-## Op je telefoon
+## Online zetten (GitHub Pages)
 
-Een telefoon geeft de gps-positie alleen door aan een site met **https**. Om de onderweg-stand te gebruiken moet de site dus online staan, bijvoorbeeld gratis op GitHub Pages: zet deze map in een GitHub-repository en zet Pages aan. Er is geen bouwstap nodig.
+De site draait gratis op GitHub Pages, ook met https (nodig voor gps op je telefoon).
+
+1. Maak op github.com een nieuwe, lege repository, bijvoorbeeld `fietsroute`.
+2. Zet deze map erin: `git remote add origin https://github.com/<jouw-naam>/fietsroute.git` en daarna `git push -u origin main`.
+3. Ga in de repository naar **Settings → Pages** en kies bij *Source* voor **GitHub Actions**.
+4. Kijk bij **Actions**: de workflow *Site en kaartgegevens publiceren* draait (eerste keer ~10–15 minuten). Daarna staat de site op `https://<jouw-naam>.github.io/fietsroute/`.
+
+De workflow haalt elke maandag de kaart van Nederland op bij Geofabrik en zet alle knooppunten als kleine bestanden naast de site (`data/tiles/`). De site hoeft dan niet meer bij de drukke Overpass-servers aan te kloppen. Ontbreekt die map (zoals lokaal), dan valt de site terug op Overpass.
 
 ## Tests
 
@@ -33,6 +40,8 @@ npm test
 ```
 
 (Draai dit in deze map, niet in je gebruikersmap.)
+
+Het bouwscript voor de kaartgegevens: `cd scripts && python -m unittest test_tiling test_build_tiles`
 
 ## Bronnen
 
