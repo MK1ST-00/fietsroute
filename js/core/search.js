@@ -35,6 +35,11 @@ class Heap {
   }
 }
 
+function onPath(state, node) {
+  for (let s = state; s; s = s.parent) if (s.node === node) return true;
+  return false;
+}
+
 /**
  * Dijkstra over toestanden (knooppunt, weg, km-op-die-weg) zodat eentonigheid
  * over meerdere verbindingen heen meetelt.
@@ -73,6 +78,8 @@ function dijkstra(graph, starts, targets, prefs, weight, penalty) {
         road = e.road;
       }
       const next = e.a === s.node ? e.b : e.a;
+      // Nooit een knooppunt twee keer: geen keren of rondjes om eentonigheid te ontlopen.
+      if (mono && onPath(s, next)) continue;
       heap.push({ f: s.f + c, node: next, road, run, len: s.len + e.length, edge: id, parent: s });
     }
   }

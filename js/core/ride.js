@@ -4,6 +4,7 @@ import { haversine, bearing, distanceToPolyline } from './geo.js';
 const ARRIVE_M = 30;
 const OFF_ROUTE_M = 75;
 const MAX_ACCURACY_M = 50;
+const MAX_SPEED_MS = 15; // ~54 km/u; sneller is een gps-sprong
 
 /**
  * @typedef {{legs:{kind:'approach'|'nodes'|'exit', coords:{lat:number,lon:number}[]}[],
@@ -60,6 +61,11 @@ function alongFrom(path, fix, vertex) {
 /** Verwerkt een gps-positie {lat, lon, accuracy}. */
 export function updateRide(state, fix) {
   if (!(fix.accuracy <= MAX_ACCURACY_M)) return state;
+  // Sprongen die sneller zijn dan fietsen kan: gps-uitschieter, negeren.
+  if (state.lastGoodFix?.time != null && fix.time != null) {
+    const dt = (fix.time - state.lastGoodFix.time) / 1000;
+    if (dt > 0 && haversine(state.lastGoodFix, fix) / dt > MAX_SPEED_MS) return state;
+  }
   const { route, path } = state;
   const signs = route.signs;
   let idx = state.nextSignIdx;
@@ -75,6 +81,7 @@ export function updateRide(state, fix) {
     break;
   }
 
+  const off = distanceToPolyline(fix, path.coords).distance > OFF_ROUTE_M;
   const target = idx < signs.length ? signs[idx] : path.end;
   let phase;
   if (idx >= signs.length) phase = haversine(fix, path.end) <= ARRIVE_M ? 'done' : 'exit';
@@ -87,7 +94,8 @@ export function updateRide(state, fix) {
     phase,
     distanceToNext: haversine(fix, target),
     bearingToNext: bearing(fix, target),
-    offRoute: distanceToPolyline(fix, path.coords).distance > OFF_ROUTE_M,
-    lastGoodFix: { lat: fix.lat, lon: fix.lon },
+    offCount: off ? (state.offCount ?? 0) + 1 : 0,
+    offRoute: off && (state.offCount ?? 0) + 1 >= 2,
+    lastGoodFix: { lat: fix.lat, lon: fix.lon, ...(fix.time != null ? { time: fix.time } : {}) },
   };
 }

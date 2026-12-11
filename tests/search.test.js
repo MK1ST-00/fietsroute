@@ -49,6 +49,16 @@ test('eentonigheid telt op over meerdere verbindingen', () => {
   assert.deepEqual(findRoute(g, [1], [5], { ...neutral, avoidMonotony: true }).nodeIds, [1, 6, 7, 8, 5]);
 });
 
+test('eentonigheid leidt niet tot keren of een rondje om een zijpad', () => {
+  const g = makeGraph({ 1: [0, 0], 2: [2, 0], 3: [4, 0], 4: [6, 0], 5: [8, 0], 6: [10, 0], 7: [6, 0.5], 8: [6.5, 0.5] }, [
+    [1, 2, { length: 2000, road: 'Dijk' }], [2, 3, { length: 2000, road: 'Dijk' }], [3, 4, { length: 2000, road: 'Dijk' }],
+    [4, 5, { length: 2000, road: 'Dijk' }], [5, 6, { length: 2000, road: 'Dijk' }],
+    [4, 7, { length: 700 }], [7, 8, { length: 700 }], [8, 4, { length: 700 }],
+  ]);
+  const r = findRoute(g, [1], [6], { ...DEFAULT_PREFS });
+  assert.equal(new Set(r.nodeIds).size, r.nodeIds.length, `route ${r.nodeIds}`);
+});
+
 test('via dwingt een knooppunt af, vermijd ontwijkt er een', () => {
   const g = makeGraph({ 1: [0, 0], 2: [2, 0], 3: [1, 1], 4: [1, -1] }, [
     [1, 3, { length: 1500 }], [3, 2, { length: 1500 }], [1, 4, { length: 1600 }], [4, 2, { length: 1600 }],

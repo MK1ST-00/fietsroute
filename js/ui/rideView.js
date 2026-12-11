@@ -34,7 +34,7 @@ function render() {
 }
 
 function onFix(pos) {
-  const fix = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy };
+  const fix = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy, time: pos.timestamp ?? Date.now() };
   $('rideGps').textContent = `gps ±${Math.round(fix.accuracy)} m`;
   if (Number.isFinite(pos.coords.heading)) heading = pos.coords.heading;
   else if (lastFix && fix.accuracy <= 50) {
@@ -95,5 +95,5 @@ export function initRideView() {
     if (lastFix && onReplan) { stopRide(); onReplan({ lat: lastFix.lat, lon: lastFix.lon }); }
   });
   // Voor testen in de browser: window.__ride.fix(lat, lon, accuracy)
-  window.__ride = { fix: (lat, lon, accuracy = 5) => onFix({ coords: { latitude: lat, longitude: lon, accuracy, heading: null } }), state: () => state };
+  window.__ride = { fix: (lat, lon, accuracy = 5, timestamp) => onFix({ timestamp, coords: { latitude: lat, longitude: lon, accuracy, heading: null } }), state: () => state };
 }

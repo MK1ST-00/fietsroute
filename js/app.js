@@ -211,8 +211,9 @@ async function planLoop(start, targetM, seed, avoidEdges) {
   return { route, meta: { withinTolerance: r.withinTolerance, straightLine: !!approach?.fallback } };
 }
 
+/** @returns {Promise<boolean>} true als er een nieuwe route is */
 async function plan({ variant = false } = {}) {
-  if (app.busy) return;
+  if (app.busy) return false;
   app.busy = true;
   $('plan').disabled = true;
   setStatus('Bezig…');
@@ -235,15 +236,17 @@ async function plan({ variant = false } = {}) {
       res = await planLoop(start, Number($('km').value) * 1000, app.loop.seed, avoidEdges);
       app.dest = start;
     }
-    if (res.error) { showError(res.error); return; }
+    if (res.error) { showError(res.error); return false; }
     app.route = res.route;
     app.meta = res.meta;
     showResult();
     localStorage.setItem('fietsroute:last', JSON.stringify({ route: app.route, meta: app.meta, mode: app.mode, dest: app.dest, places: app.places, km: $('km').value }));
     setStatus('');
+    return true;
   } catch (err) {
     console.error(err);
     setStatus(err.message || 'Er ging iets mis.', true);
+    return false;
   } finally {
     app.busy = false;
     $('plan').disabled = false;
@@ -297,8 +300,9 @@ async function replanFrom(pos) {
   switchMode('ab');
   setPlace('from', from);
   setPlace('to', app.dest);
-  await plan();
-  if (app.route) startRide(app.route, { createMap, onReplan: replanFrom });
+  // Alleen terug naar onderweg met een nieuwe route; anders blijft het planscherm
+  // met de foutmelding staan, in plaats van stilletjes de oude route te tonen.
+  if (await plan()) startRide(app.route, { createMap, onReplan: replanFrom });
 }
 
 initRideView();

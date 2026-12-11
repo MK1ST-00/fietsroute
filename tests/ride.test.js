@@ -16,7 +16,7 @@ const route = {
   ],
   signs: [sign(1, 500), sign(2, 1500), sign(3, 2500)],
 };
-const fix = (m, northM = 0, accuracy = 10) => ({ ...offset(east(m), 0, northM), accuracy });
+const fix = (m, northM = 0, accuracy = 10, time) => ({ ...offset(east(m), 0, northM), accuracy, ...(time != null ? { time } : {}) });
 
 test('begin: aanloop naar het eerste bordje', () => {
   const s = initRide(route);
@@ -39,10 +39,22 @@ test('bordje gemist: verder langs de route en dichter bij het volgende', () => {
   assert.equal(s.nextSignIdx, 2);
 });
 
-test('naast de route: meer dan 75 m', () => {
+test('naast de route: twee keer achter elkaar meer dan 75 m', () => {
   const s = initRide(route);
-  assert.equal(updateRide(s, fix(1000, 100)).offRoute, true);
-  assert.equal(updateRide(s, fix(1000, 60)).offRoute, false);
+  const once = updateRide(s, fix(1000, 100));
+  assert.equal(once.offRoute, false, 'één uitschieter is nog geen melding');
+  assert.equal(updateRide(once, fix(1010, 100)).offRoute, true);
+  assert.equal(updateRide(updateRide(s, fix(1000, 60)), fix(1010, 60)).offRoute, false);
+});
+
+test('een sprong die sneller is dan fietsen wordt genegeerd', () => {
+  let s = updateRide(initRide(route), fix(480, 0, 10, 0));
+  assert.equal(s.nextSignIdx, 1);
+  // 2 km verder binnen 5 s = 400 m/s: onmogelijk
+  const s2 = updateRide(s, fix(2490, 0, 10, 5000));
+  assert.equal(s2.nextSignIdx, 1);
+  // na 5 minuten is dezelfde plek wel geloofwaardig
+  assert.equal(updateRide(s, fix(2490, 0, 10, 300000)).nextSignIdx, 3);
 });
 
 test('onnauwkeurige gps verandert niets', () => {

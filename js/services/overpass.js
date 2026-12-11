@@ -16,6 +16,7 @@ relation["network"="rcn"]["type"="route"](${bb})->.r;
 way(r.r)->.rw;
 (
   node["rcn_ref"](${bb});
+  node(w.rw)["rcn_ref"];
   .r;
   .rw;
   way["landuse"~"^(forest|industrial)$"](${bb});
@@ -33,6 +34,9 @@ out geom;`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let preferred = 0;
+// Ophoging als de query verandert, zodat oude tegels opnieuw worden opgehaald.
+// v2: ook knooppunten op routewegen buiten de tegel (anders verdwijnt een bordje aan de rand).
+const CACHE_VERSION = 'v2';
 
 async function fetchTile(key) {
   const body = 'data=' + encodeURIComponent(query(tileBBox(key)));
@@ -82,10 +86,11 @@ export async function fetchTiles(keys, onProgress) {
   const worker = async () => {
     while (next < keys.length) {
       const i = next++;
-      let els = await cache.get(keys[i]);
+      const cacheKey = `${CACHE_VERSION}:${keys[i]}`;
+      let els = await cache.get(cacheKey);
       if (!els) {
         els = (await fetchTile(keys[i])).map(slim);
-        await cache.put(keys[i], els);
+        await cache.put(cacheKey, els);
       }
       out[i] = els;
       onProgress?.(++done, keys.length);
