@@ -21,15 +21,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Tests
         run: |
-          node --test tests/
+          node --test "tests/*.test.js"
           cd scripts && python3 -m unittest test_tiling test_build_tiles
 
       - name: Week bepalen (voor de cache)
