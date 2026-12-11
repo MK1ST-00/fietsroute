@@ -4,6 +4,32 @@ import { scoreSegments, indexAreas } from './scores.js';
 
 const MAX_EDGE_M = 30000; // een verbinding tussen twee bordjes is nooit langer
 
+function heapPush(h, item) {
+  h.push(item);
+  let i = h.length - 1;
+  while (i > 0) {
+    const p = (i - 1) >> 1;
+    if (h[p][0] <= h[i][0]) break;
+    [h[p], h[i]] = [h[i], h[p]]; i = p;
+  }
+}
+function heapPop(h) {
+  const top = h[0], last = h.pop();
+  if (h.length) {
+    h[0] = last;
+    let i = 0;
+    for (;;) {
+      const l = 2 * i + 1, r = l + 1;
+      let m = i;
+      if (l < h.length && h[l][0] < h[m][0]) m = l;
+      if (r < h.length && h[r][0] < h[m][0]) m = r;
+      if (m === i) break;
+      [h[m], h[i]] = [h[i], h[m]]; i = m;
+    }
+  }
+  return top;
+}
+
 /** Voegt elementen uit meerdere tegels samen en ontdubbelt op type+id. */
 export function mergeElements(...lists) {
   const map = new Map();
@@ -89,28 +115,31 @@ export function buildGraph(elements, areas) {
     graph.edges.set(id, { id, a, b, coords, length, ...scoreSegments(segments, index) });
   };
 
+  // Per knooppunt een kortste-pad-zoektocht over de routewegen die stopt bij
+  // elk ander knooppunt. Zo vinden we elke buur via de kortste weg, zonder
+  // alle mogelijke paden bij splitsingen af te lopen.
   for (const start of graph.nodes.keys()) {
-    const visited = new Set([start]);
-    const path = [];
-    const walk = (prev, cur, dist) => {
-      if (dist > MAX_EDGE_M) return;
-      if (graph.nodes.has(cur)) { record(start, path); return; }
-      for (const step of osmAdj.get(cur) ?? []) {
-        if (step.to === prev || visited.has(step.to)) continue;
-        visited.add(step.to);
-        path.push(step);
-        walk(cur, step.to, dist + haversine(pos.get(cur), pos.get(step.to)));
-        path.pop();
-        visited.delete(step.to);
+    const dist = new Map([[start, 0]]);
+    const prev = new Map();
+    const heap = [[0, start]];
+    const done = new Set();
+    while (heap.length) {
+      const [d, cur] = heapPop(heap);
+      if (done.has(cur)) continue;
+      done.add(cur);
+      if (cur !== start && graph.nodes.has(cur)) {
+        const path = [];
+        for (let n = cur; n !== start; n = prev.get(n).from) path.push({ to: n, wayId: prev.get(n).wayId });
+        record(start, path.reverse());
+        continue; // niet voorbij een ander knooppunt
       }
-    };
-    for (const step of osmAdj.get(start) ?? []) {
-      if (visited.has(step.to)) continue;
-      visited.add(step.to);
-      path.push(step);
-      walk(start, step.to, haversine(pos.get(start), pos.get(step.to)));
-      path.pop();
-      visited.delete(step.to);
+      for (const step of osmAdj.get(cur) ?? []) {
+        const nd = d + haversine(pos.get(cur), pos.get(step.to));
+        if (nd > MAX_EDGE_M || nd >= (dist.get(step.to) ?? Infinity)) continue;
+        dist.set(step.to, nd);
+        prev.set(step.to, { from: cur, wayId: step.wayId });
+        heapPush(heap, [nd, step.to]);
+      }
     }
   }
 

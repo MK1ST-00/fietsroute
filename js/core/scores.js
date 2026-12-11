@@ -19,7 +19,8 @@ export function isUnpaved(tags = {}) {
 }
 
 function classify(tags = {}) {
-  if (['forest', 'meadow'].includes(tags.landuse) || ['wood', 'heath', 'scrub', 'wetland'].includes(tags.natural)
+  // Geen weiland: dat is in NL bijna overal, en maakt dan alles "mooi".
+  if (tags.landuse === 'forest' || ['wood', 'heath', 'scrub', 'wetland'].includes(tags.natural)
     || ['park', 'nature_reserve'].includes(tags.leisure)) return 'scenic';
   if (tags.landuse === 'industrial') return 'industrial';
   if (['river', 'canal'].includes(tags.waterway) || tags.natural === 'water') return 'water-line';
@@ -55,11 +56,27 @@ const PAD = 0.001; // ~70–110 m marge rond elk gebied
 const cellKey = (i, j) => `${i}_${j}`;
 
 /** Rasterindex zodat een punt alleen tegen nabije gebieden getest wordt. */
-export function indexAreas(areas) {
+export function indexAreas(input) {
   const cells = new Map();
+  // Lijnen (en oevers) alleen voor afstand: knip in stukjes zodat een lange
+  // rivier niet bij elk punt helemaal doorgerekend wordt. Vlakken voor
+  // "erin of niet" blijven heel.
+  const CHUNK = 32;
+  const areas = [];
+  for (const a of input) {
+    const forDistance = a.kind === 'water-line' || a.kind === 'major-road';
+    if (forDistance && a.coords.length > CHUNK) {
+      for (let i = 0; i < a.coords.length - 1; i += CHUNK - 1) {
+        areas.push({ kind: a.kind, closed: false, coords: a.coords.slice(i, i + CHUNK) });
+      }
+    } else {
+      areas.push(a);
+    }
+  }
   areas.forEach((a, idx) => {
     let s = Infinity, w = Infinity, n = -Infinity, e = -Infinity;
     for (const c of a.coords) { s = Math.min(s, c.lat); n = Math.max(n, c.lat); w = Math.min(w, c.lon); e = Math.max(e, c.lon); }
+    a.bb = [s - PAD, w - PAD, n + PAD, e + PAD];
     for (let i = Math.floor((s - PAD) / CELL); i <= Math.floor((n + PAD) / CELL); i++) {
       for (let j = Math.floor((w - PAD) / CELL); j <= Math.floor((e + PAD) / CELL); j++) {
         const k = cellKey(i, j);
@@ -134,6 +151,7 @@ export function scoreSegments(segments, index) {
   for (const p of pts) {
     let isScenic = false, isMajor = false, isInd = false;
     for (const a of nearby(index, p)) {
+      if (p.lat < a.bb[0] || p.lon < a.bb[1] || p.lat > a.bb[2] || p.lon > a.bb[3]) continue;
       if (a.kind === 'scenic' && !isScenic && a.closed && pointInRing(p, a.coords)) isScenic = true;
       else if (a.kind === 'water-line' && !isScenic && distanceToPolyline(p, a.coords).distance <= SCENIC_WATER_M) isScenic = true;
       else if (a.kind === 'major-road' && !isMajor && distanceToPolyline(p, a.coords).distance <= MAJOR_ROAD_M) isMajor = true;

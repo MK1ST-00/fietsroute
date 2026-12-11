@@ -18,7 +18,7 @@ way(r.r)->.rw;
   node["rcn_ref"](${bb});
   .r;
   .rw;
-  way["landuse"~"^(forest|meadow|industrial)$"](${bb});
+  way["landuse"~"^(forest|industrial)$"](${bb});
   way["natural"~"^(wood|water|heath|scrub|wetland)$"](${bb});
   way["leisure"~"^(park|nature_reserve)$"](${bb});
   way["waterway"~"^(river|canal)$"](${bb});

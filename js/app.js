@@ -239,7 +239,7 @@ async function plan({ variant = false } = {}) {
     app.route = res.route;
     app.meta = res.meta;
     showResult();
-    localStorage.setItem('fietsroute:last', JSON.stringify({ route: app.route, meta: app.meta, mode: app.mode, dest: app.dest }));
+    localStorage.setItem('fietsroute:last', JSON.stringify({ route: app.route, meta: app.meta, mode: app.mode, dest: app.dest, places: app.places, km: $('km').value }));
     setStatus('');
   } catch (err) {
     console.error(err);
@@ -310,6 +310,8 @@ try {
     app.route = saved.route;
     app.meta = saved.meta;
     app.dest = saved.dest;
+    for (const f of ['from', 'to', 'loopStart']) if (saved.places?.[f]) setPlace(f, saved.places[f]);
+    if (saved.km) { $('km').value = saved.km; $('kmValue').textContent = saved.km; }
     switchMode(saved.mode ?? 'ab');
     showResult();
     setStatus('Je laatste route.');

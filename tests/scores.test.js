@@ -40,6 +40,14 @@ test('langs een kanaal (binnen 50 m) is mooi', () => {
   assert.ok(s.scenic > 0.8, `scenic ${s.scenic}`);
 });
 
+test('lang kanaal (in stukjes geknipt) telt nog steeds als mooi', () => {
+  const pad = line(O, 90, 5000);
+  const kanaal = line(offset(O, 180, 30), 90, 5000, 25);
+  const areas = extractAreas([{ type: 'way', id: 3, tags: { waterway: 'canal' }, geometry: kanaal, nodes: kanaal.map((_, i) => i) }]);
+  const s = scoreSegments([{ coords: pad, tags: {} }], indexAreas(areas));
+  assert.ok(s.scenic > 0.95, `scenic ${s.scenic}`);
+});
+
 test('road is null als geen enkele weg de helft van de lengte heeft', () => {
   const s = scoreSegments([
     { coords: line(O, 0, 400), tags: { name: 'A' } },
