@@ -2,7 +2,12 @@
 import { tileBBox } from '../core/tiles.js';
 import * as cache from './cache.js';
 
-const ENDPOINT = 'https://overpass-api.de/api/interpreter';
+const ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
 
 function query({ s, w, n, e }) {
   const bb = `${s},${w},${n},${e}`;
@@ -27,18 +32,34 @@ out geom;`;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+let preferred = 0;
+
 async function fetchTile(key) {
   const body = 'data=' + encodeURIComponent(query(tileBBox(key)));
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body,
-    });
-    if (res.ok) return (await res.json()).elements;
-    if ((res.status === 429 || res.status === 504) && attempt === 0) { await sleep(5000); continue; }
-    throw new Error(`Overpass gaf fout ${res.status}`);
+  let lastError = '';
+  // Probeer de servers om de beurt; bij drukte even wachten.
+  for (let attempt = 0; attempt < ENDPOINTS.length * 2; attempt++) {
+    const idx = (preferred + attempt) % ENDPOINTS.length;
+    try {
+      const res = await fetch(ENDPOINTS[idx], {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+      const text = await res.text();
+      if (res.ok && text.trimStart().startsWith('{')) {
+        const data = JSON.parse(text);
+        if (!data.remark || !/error/i.test(data.remark)) { preferred = idx; return data.elements; }
+        lastError = 'time-out';
+      } else {
+        lastError = res.ok ? 'serverfout' : `fout ${res.status}`;
+      }
+    } catch (e) {
+      lastError = 'niet bereikbaar';
+    }
+    if (attempt >= ENDPOINTS.length - 1) await sleep(3000 * (attempt - ENDPOINTS.length + 2));
   }
+  throw new Error(`Kaartgegevens ophalen lukt nu niet (Overpass ${lastError}). Probeer het zo nog eens.`);
 }
 
 // Velden die we niet nodig hebben weggooien, zodat de cache klein blijft.
@@ -55,16 +76,21 @@ function slim(el) {
  * @returns {Promise<object[][]>} per tegel de elementen
  */
 export async function fetchTiles(keys, onProgress) {
-  const out = [];
-  let done = 0;
-  for (const key of keys) {
-    let els = await cache.get(key);
-    if (!els) {
-      els = (await fetchTile(key)).map(slim);
-      await cache.put(key, els);
+  const out = new Array(keys.length);
+  let done = 0, next = 0;
+  // Twee tegelijk: meer laten de openbare servers per gebruiker niet toe.
+  const worker = async () => {
+    while (next < keys.length) {
+      const i = next++;
+      let els = await cache.get(keys[i]);
+      if (!els) {
+        els = (await fetchTile(keys[i])).map(slim);
+        await cache.put(keys[i], els);
+      }
+      out[i] = els;
+      onProgress?.(++done, keys.length);
     }
-    out.push(els);
-    onProgress?.(++done, keys.length);
-  }
+  };
+  await Promise.all([worker(), worker()]);
   return out;
 }

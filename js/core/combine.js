@@ -30,7 +30,7 @@ export function combineRoute(graph, nodeRoute, approach, exit) {
       const last = coords[coords.length - 1];
       if (!last || last.lat !== p.lat || last.lon !== p.lon) coords.push({ lat: p.lat, lon: p.lon });
     }
-    parts.push({ edgeId: id, length: e.length, unpaved: e.unpaved, scenic: e.scenic, boring: e.boring, road: e.road });
+    parts.push({ edgeId: id, edgeIds: [id], length: e.length, unpaved: e.unpaved, scenic: e.scenic, boring: e.boring, road: e.road });
   });
   if (coords.length === 0 && nodeRoute.nodeIds.length) {
     const n = graph.nodes.get(nodeRoute.nodeIds[0]);
@@ -40,9 +40,45 @@ export function combineRoute(graph, nodeRoute, approach, exit) {
 
   if (exit?.length > 1) legs.push({ kind: 'exit', coords: exit });
 
-  const signs = nodeRoute.nodeIds.map((id) => {
+  const rawSigns = nodeRoute.nodeIds.map((id) => {
     const n = graph.nodes.get(id);
     return { nodeId: id, ref: n.ref, lat: n.lat, lon: n.lon };
   });
-  return { legs, signs, parts };
+  return { legs, ...collapseDuplicates(rawSigns, parts) };
+}
+
+const DUPLICATE_M = 300;
+
+function mergeParts(a, b) {
+  if (!a) return { ...b, edgeIds: [...b.edgeIds] };
+  const length = a.length + b.length || 1;
+  const w = (k) => (a[k] * a.length + b[k] * b.length) / length;
+  return {
+    edgeId: a.edgeId,
+    edgeIds: [...a.edgeIds, ...b.edgeIds],
+    length: a.length + b.length,
+    unpaved: w('unpaved'), scenic: w('scenic'), boring: w('boring'),
+    road: a.length >= b.length ? a.road : b.road,
+  };
+}
+
+/**
+ * OSM heeft soms twee punten met hetzelfde nummer vlak naast elkaar (bijv.
+ * aan beide kanten van een weg). Op de fiets is dat één bordje.
+ */
+function collapseDuplicates(signs, parts) {
+  if (signs.length === 0) return { signs, parts };
+  const kept = [signs[0]];
+  const keptParts = [];
+  let pending = null;
+  for (let i = 1; i < signs.length; i++) {
+    pending = mergeParts(pending, parts[i - 1]);
+    const prev = kept[kept.length - 1];
+    if (signs[i].ref === prev.ref && haversine(signs[i], prev) < DUPLICATE_M) continue;
+    keptParts.push(pending);
+    pending = null;
+    kept.push(signs[i]);
+  }
+  if (pending && keptParts.length) keptParts[keptParts.length - 1] = mergeParts(keptParts[keptParts.length - 1], pending);
+  return { signs: kept, parts: keptParts };
 }

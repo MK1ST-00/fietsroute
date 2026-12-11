@@ -23,6 +23,16 @@ test('combineRoute: aanloop → knooppunten → uitloop, bordjes op volgorde', (
   assert.equal(r.parts[1].road, 'Bospad');
 });
 
+test('twee punten met hetzelfde nummer vlak na elkaar worden één bordje', () => {
+  const h = makeGraph({ 1: [0, 0], 2: [0.05, 0], 3: [1, 0] }, [[1, 2, { length: 50 }], [2, 3, { length: 950 }]]);
+  h.nodes.get(1).ref = '86';
+  h.nodes.get(2).ref = '86';
+  const r = combineRoute(h, { nodeIds: [1, 2, 3], edgeIds: ['1-2', '2-3'], length: 1000 }, null, null);
+  assert.deepEqual(r.signs.map((s) => s.ref), ['86', '3']);
+  assert.equal(r.parts.length, 1);
+  assert.equal(r.parts[0].length, 1000);
+});
+
 test('combineRoute zonder aanloop en uitloop', () => {
   const r = combineRoute(g, { nodeIds: [1, 2], edgeIds: ['1-2'], length: 1000 }, null, null);
   assert.deepEqual(r.legs.map((l) => l.kind), ['nodes']);

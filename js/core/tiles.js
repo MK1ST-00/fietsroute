@@ -31,7 +31,7 @@ const mToLat = (m) => m / 111320;
 const mToLon = (m, lat) => m / (111320 * Math.cos((lat * Math.PI) / 180));
 
 /** Tegels langs het lijnstuk a–b, tot marginM meter ernaast. */
-export function tilesForCorridor(a, b, marginM = 8000) {
+export function tilesForCorridor(a, b, marginM = 3000) {
   const lat = (a.lat + b.lat) / 2;
   return tilesAround(
     Math.min(a.lat, b.lat) - mToLat(marginM), Math.min(a.lon, b.lon) - mToLon(marginM, lat),

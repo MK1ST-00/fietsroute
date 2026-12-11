@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Knooppuntenplanner</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <aside id="panel">
+      <header>
+        <h1><span class="sign sm">K</span> Knooppuntenplanner</h1>
+      </header>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-mode="ab" role="tab">Van A naar B</button>
+        <button class="tab" data-mode="loop" role="tab">Rondje</button>
+      </div>
+
+      <section class="mode mode-ab">
+        <label class="field">
+          <span>Van</span>
+          <input id="from" type="text" placeholder="Adres, plaats of tik een knooppunt" autocomplete="off">
+          <ul class="suggest" data-for="from"></ul>
+        </label>
+        <label class="field">
+          <span>Naar</span>
+          <input id="to" type="text" placeholder="Adres, plaats of tik een knooppunt" autocomplete="off">
+          <ul class="suggest" data-for="to"></ul>
+        </label>
+      </section>
+
+      <section class="mode mode-loop" hidden>
+        <label class="field">
+          <span>Start</span>
+          <input id="loopStart" type="text" placeholder="Adres, plaats of tik een knooppunt" autocomplete="off">
+          <ul class="suggest" data-for="loopStart"></ul>
+        </label>
+        <label class="field">
+          <span>Aantal km: <strong id="kmValue">40</strong></span>
+          <input id="km" type="range" min="10" max="150" step="5" value="40">
+        </label>
+      </section>
+
+      <fieldset class="prefs">
+        <legend>Ondergrond</legend>
+        <label><input type="radio" name="surface" value="paved"> Alleen verhard</label>
+        <label><input type="radio" name="surface" value="any" checked> Maakt niet uit</label>
+        <label><input type="radio" name="surface" value="unpaved"> Liefst onverhard</label>
+      </fieldset>
+      <fieldset class="prefs">
+        <legend>Voorkeuren</legend>
+        <label><input type="checkbox" id="preferScenic" checked> Liefst mooie stukken (bos, water, natuur)</label>
+        <label><input type="checkbox" id="avoidBoring" checked> Vermijd saaie stukken</label>
+        <label><input type="checkbox" id="avoidMonotony" checked> Vermijd eentonigheid (lang langs dezelfde weg)</label>
+      </fieldset>
+
+      <div id="viaAvoid" class="chips" hidden></div>
+
+      <div class="actions">
+        <button id="plan" class="primary">Plan route</button>
+        <button id="variant" class="secondary mode-loop" hidden>Andere variant</button>
+      </div>
+      <p id="status" class="status" aria-live="polite"></p>
+
+      <section id="result" hidden>
+        <div id="summary" class="summary"></div>
+        <div id="warnings"></div>
+        <div id="signBar" class="signbar"></div>
+        <button id="startRide" class="primary big">▶ Start onderweg</button>
+      </section>
+    </aside>
+
+    <main id="map"></main>
+  </div>
+
+  <div id="ride" hidden>
+    <div class="ride-top">
+      <button id="stopRide" class="ghost">✕ Stop</button>
+      <span id="rideGps" class="gps">gps zoeken…</span>
+    </div>
+    <div id="rideOff" class="offroute" hidden>
+      Je zit naast de route
+      <button id="replanHere" class="secondary">Plan vanaf hier</button>
+    </div>
+    <div class="ride-main">
+      <div id="rideLabel" class="ride-label">Volg bordje</div>
+      <div id="rideSign" class="sign huge">–</div>
+      <div class="ride-dir">
+        <div id="rideArrow" class="arrow">⬆</div>
+        <div id="rideDist" class="dist">–</div>
+      </div>
+      <div class="ride-after">daarna <span id="rideNext" class="sign sm">–</span></div>
+    </div>
+    <div id="rideMap"></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
