@@ -90,6 +90,8 @@ class BuildTest(unittest.TestCase):
             idx = json.load(f)
         self.assertEqual(sorted(idx["tiles"]), ["578_34", "578_35"])
         self.assertEqual(self.stats["knooppunten"], 2)
+        self.assertEqual(self.stats["rcn_relaties"], 1)
+        self.assertEqual(self.stats["zonder_locatie"], 0)
 
 
 if __name__ == "__main__":

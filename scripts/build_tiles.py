@@ -77,12 +77,14 @@ def area_tags(tags):
 def build(src, out_dir):
     # Ronde 1: relaties (die staan in OSM-bestanden achteraan).
     rcn_ways, mp, mp_ways = set(), {}, set()
+    rcn_rels = 0
     with open(src, encoding="utf-8") as f:
         for line in f:
             if line[0] != "r":
                 continue
             _, rid, tags, members = parse_line(line)
             if tags.get("network") == "rcn":
+                rcn_rels += 1
                 rcn_ways.update(ref for t, ref, _ in members if t == "w")
             elif tags.get("type") == "multipolygon" and area_tags(tags):
                 outer = [ref for t, ref, role in members if t == "w" and role != "inner"]
@@ -91,6 +93,7 @@ def build(src, out_dir):
 
     # Ronde 2: knooppunten en wegen.
     knoop, rcn, areas, mp_geom = {}, {}, {}, {}
+    no_loc = 0
     with open(src, encoding="utf-8") as f:
         for line in f:
             if line[0] == "n":
@@ -99,7 +102,10 @@ def build(src, out_dir):
                     knoop[nid] = (loc[0], loc[1], tags["rcn_ref"])
             elif line[0] == "w":
                 _, wid, tags, nodes = parse_line(line)
-                if any(n[1] is None for n in nodes) or len(nodes) < 2:
+                if len(nodes) < 2:
+                    continue
+                if any(n[1] is None for n in nodes):
+                    no_loc += 1
                     continue
                 pts = [(n[1], n[2]) for n in nodes]
                 if wid in rcn_ways:
@@ -152,7 +158,8 @@ def build(src, out_dir):
         written.append(key)
 
     stats = {"built": datetime.date.today().isoformat(), "tiles": sorted(written),
-             "knooppunten": len(knoop), "verbindingswegen": len(rcn)}
+             "knooppunten": len(knoop), "verbindingswegen": len(rcn),
+             "rcn_relaties": rcn_rels, "zonder_locatie": no_loc}
     with open(os.path.join(out_dir, "index.json"), "w", encoding="utf-8") as f:
         json.dump(stats, f, separators=(",", ":"))
     return stats
@@ -161,3 +168,7 @@ def build(src, out_dir):
 if __name__ == "__main__":
     s = build(sys.argv[1], sys.argv[2])
     print(f"{len(s['tiles'])} tegels, {s['knooppunten']} knooppunten, {s['verbindingswegen']} wegen")
+    print(f"relaties: {s['rcn_relaties']} knooppuntenroutes, wegen overgeslagen zonder coördinaten: {s['zonder_locatie']}")
+    # Zonder wegen kan de site geen route maken: dan liever niet publiceren (de vorige versie blijft staan).
+    if s["verbindingswegen"] < 1000:
+        sys.exit("Te weinig verbindingswegen gevonden; tegels worden niet gepubliceerd.")

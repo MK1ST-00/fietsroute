@@ -81,8 +81,9 @@ async function fetchStatic(key) {
   try {
     if (staticAvailable === null) {
       const idx = await fetch('data/index.json', { cache: 'no-cache' });
-      staticAvailable = idx.ok;
-      if (!idx.ok) return null;
+      // Alleen vertrouwen als er echt verbindingen in zitten; anders terug naar Overpass.
+      staticAvailable = idx.ok && ((await idx.json()).verbindingswegen ?? 0) > 0;
+      if (!staticAvailable) return null;
     }
     const res = await fetch(`data/tiles/${key}.json`);
     if (res.status === 404) return []; // tegel zonder knooppunten (zee, buitenland)

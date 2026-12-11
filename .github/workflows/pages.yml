@@ -48,8 +48,17 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: sudo apt-get update && sudo apt-get install -y osmium-tool
 
-      - name: Kaart van Nederland ophalen (Geofabrik)
+      # De download duurt soms 20+ minuten: per week bewaren, zodat een nieuwe poging snel is.
+      - name: Kaart van Nederland uit cache
+        id: pbf
         if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: nl.osm.pbf
+          key: pbf-${{ steps.week.outputs.week }}
+
+      - name: Kaart van Nederland ophalen (Geofabrik)
+        if: steps.cache.outputs.cache-hit != 'true' && steps.pbf.outputs.cache-hit != 'true'
         run: curl -sSfL -o nl.osm.pbf https://download.geofabrik.de/europe/netherlands-latest.osm.pbf
 
       - name: Alleen fietsnetwerk, natuur, water en grote wegen bewaren
@@ -61,9 +70,12 @@ jobs:
             wr/leisure=park,nature_reserve w/waterway=river,canal \
             w/highway=primary,secondary,trunk \
             -o filtered.osm.pbf
-          osmium add-locations-to-ways filtered.osm.pbf -o located.osm.pbf
-          osmium cat located.osm.pbf -f opl,add_metadata=false -o nl.opl
+          # Direct naar OPL: dan staan de coördinaten zeker bij elk wegpunt (n123x5.1y52.0).
+          osmium add-locations-to-ways filtered.osm.pbf -f opl,add_metadata=false -o nl.opl
           ls -lh nl.osm.pbf filtered.osm.pbf nl.opl
+          echo "regels per soort:"; cut -c1 nl.opl | sort | uniq -c
+          echo "voorbeeld weg:"; grep -m1 '^w' nl.opl | cut -c1-300
+          echo "voorbeeld knooppuntenroute:"; grep -m1 'network=rcn' nl.opl | cut -c1-300
 
       - name: Tegels bouwen
         if: steps.cache.outputs.cache-hit != 'true'
