@@ -5,8 +5,7 @@ import { extractAreas } from './core/scores.js';
 import { findRoute } from './core/search.js';
 import { findLoop } from './core/loop.js';
 import { combineRoute, nearestNodes } from './core/combine.js';
-import { tilesForCorridor, tilesForCircle, MAX_AB_METERS } from './core/tiles.js';
-import { haversine } from './core/geo.js';
+import { tilesForCorridor, tilesForCircle } from './core/tiles.js';
 import { fetchTiles } from './services/overpass.js';
 import { searchAddress } from './services/pdok.js';
 import { streetRoute } from './services/brouter.js';
@@ -256,7 +255,6 @@ async function endpoints(graph, place, dir) {
 }
 
 async function planAB(from, to) {
-  if (haversine(from, to) > MAX_AB_METERS) throw new Error('Begin en eind liggen te ver uit elkaar (max. 100 km hemelsbreed).');
   const graph = await loadGraph(tilesForCorridor(from, to));
   progress('Route zoeken…', 1);
   const s = await endpoints(graph, from, 'start');

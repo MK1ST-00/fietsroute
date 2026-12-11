@@ -3,7 +3,6 @@ import { distanceToPolyline, haversine } from './geo.js';
 
 export const TILE_LAT = 0.09;
 export const TILE_LON = 0.15;
-export const MAX_AB_METERS = 100000;
 const HALF_DIAG = 7500; // ~halve diagonaal van een tegel
 
 export const tileKey = (lat, lon) => `${Math.floor(lat / TILE_LAT)}_${Math.floor(lon / TILE_LON)}`;
