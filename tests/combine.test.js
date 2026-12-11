@@ -21,6 +21,10 @@ test('combineRoute: aanloop → knooppunten → uitloop, bordjes op volgorde', (
   assert.deepEqual(nodes.at(-1), { lat: g.nodes.get(1).lat, lon: g.nodes.get(1).lon });
   assert.equal(r.parts.length, 2);
   assert.equal(r.parts[1].road, 'Bospad');
+  // elk stuk heeft zijn eigen lijn, van bordje naar bordje
+  assert.deepEqual(r.parts[0].coords[0], { lat: g.nodes.get(3).lat, lon: g.nodes.get(3).lon });
+  assert.deepEqual(r.parts[0].coords.at(-1), { lat: g.nodes.get(2).lat, lon: g.nodes.get(2).lon });
+  assert.deepEqual(r.parts[1].coords.at(-1), { lat: g.nodes.get(1).lat, lon: g.nodes.get(1).lon });
 });
 
 test('twee punten met hetzelfde nummer vlak na elkaar worden één bordje', () => {

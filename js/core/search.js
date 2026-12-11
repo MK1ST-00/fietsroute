@@ -73,7 +73,7 @@ function dijkstra(graph, starts, targets, prefs, weight, penalty) {
       let road = null, run = 0;
       if (mono && e.road) {
         run = (e.road === s.road ? s.run : 0);
-        c += weight * monotonyPenalty(run, e.length);
+        c += weight * (prefs.monotonyStrength ?? 1) * monotonyPenalty(run, e.length);
         run += e.length;
         road = e.road;
       }
@@ -134,6 +134,7 @@ export function findRoute(graph, startIds, endIds, prefs, opts = {}) {
   const shortest = run({ ...prefs, surface: 'any' }, 0);
   if (!shortest) return { error: 'NO_ROUTE' };
 
+  const cap = 1 + Math.max(0, prefs.maxDetour ?? DETOUR_CAP - 1);
   let first = null;
   for (const w of WEIGHTS) {
     const r = run(prefs, w);
@@ -142,7 +143,7 @@ export function findRoute(graph, startIds, endIds, prefs, opts = {}) {
       continue;
     }
     first ??= r;
-    if (r.length <= DETOUR_CAP * shortest.length) return { ...r, overCapPct: null, relaxed: w < 1 };
+    if (r.length <= cap * shortest.length) return { ...r, overCapPct: null, relaxed: w < 1 };
   }
   if (!first) return { error: prefs.surface === 'paved' ? 'NO_ROUTE_PAVED' : 'NO_ROUTE' };
   return { ...first, overCapPct: Math.round((first.length / shortest.length - 1) * 100), relaxed: false };

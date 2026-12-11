@@ -30,7 +30,7 @@ export function combineRoute(graph, nodeRoute, approach, exit) {
       const last = coords[coords.length - 1];
       if (!last || last.lat !== p.lat || last.lon !== p.lon) coords.push({ lat: p.lat, lon: p.lon });
     }
-    parts.push({ edgeId: id, edgeIds: [id], length: e.length, unpaved: e.unpaved, scenic: e.scenic, boring: e.boring, road: e.road });
+    parts.push({ edgeId: id, edgeIds: [id], coords: c.map(({ lat, lon }) => ({ lat, lon })), length: e.length, unpaved: e.unpaved, scenic: e.scenic, boring: e.boring, road: e.road });
   });
   if (coords.length === 0 && nodeRoute.nodeIds.length) {
     const n = graph.nodes.get(nodeRoute.nodeIds[0]);
@@ -50,12 +50,13 @@ export function combineRoute(graph, nodeRoute, approach, exit) {
 const DUPLICATE_M = 300;
 
 function mergeParts(a, b) {
-  if (!a) return { ...b, edgeIds: [...b.edgeIds] };
+  if (!a) return { ...b, edgeIds: [...b.edgeIds], coords: [...b.coords] };
   const length = a.length + b.length || 1;
   const w = (k) => (a[k] * a.length + b[k] * b.length) / length;
   return {
     edgeId: a.edgeId,
     edgeIds: [...a.edgeIds, ...b.edgeIds],
+    coords: [...a.coords, ...b.coords.slice(1)],
     length: a.length + b.length,
     unpaved: w('unpaved'), scenic: w('scenic'), boring: w('boring'),
     road: a.length >= b.length ? a.road : b.road,

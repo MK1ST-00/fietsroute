@@ -1,6 +1,7 @@
 // Kaartlagen voor het planscherm: knooppunten, de route en de bordjes.
 /* global L */
 import { escapeHtml } from './signBar.js';
+import { COLORS, category } from './profile.js';
 
 const ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers · routes: BRouter · adressen: PDOK';
 const NODE_MIN_ZOOM = 13;
@@ -53,7 +54,7 @@ export function initPlanView(map, handlers) {
 
   return {
     setGraph(g) { graph = g; drawNodes(); },
-    showRoute(route, { fit = true } = {}) {
+    showRoute(route, { fit = true, colored = true } = {}) {
       routeLayer.clearLayers();
       signMarkers.length = 0;
       const all = [];
@@ -61,10 +62,14 @@ export function initPlanView(map, handlers) {
         const ll = leg.coords.map((c) => [c.lat, c.lon]);
         all.push(...ll);
         if (leg.kind === 'nodes') {
-          L.polyline(ll, { color: 'white', weight: 9, opacity: 0.9 }).addTo(routeLayer);
-          L.polyline(ll, { color: '#127a3a', weight: 5 }).addTo(routeLayer);
+          L.polyline(ll, { color: 'white', weight: 10, opacity: 0.95 }).addTo(routeLayer);
+          if (colored && route.parts.every((p) => p.coords)) {
+            route.parts.forEach((p) => L.polyline(p.coords.map((c) => [c.lat, c.lon]), { color: COLORS[category(p)], weight: 6 }).addTo(routeLayer));
+          } else {
+            L.polyline(ll, { color: '#0f7a3c', weight: 6 }).addTo(routeLayer);
+          }
         } else {
-          L.polyline(ll, { color: '#1f6fd1', weight: 4, dashArray: '6 8' }).addTo(routeLayer);
+          L.polyline(ll, { color: COLORS.aanloop, weight: 5, dashArray: '6 8' }).addTo(routeLayer);
         }
       }
       route.signs.forEach((s, i) => {

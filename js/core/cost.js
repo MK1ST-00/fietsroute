@@ -10,6 +10,7 @@ export const DEFAULT_PREFS = Object.freeze({
   avoid: [],
 });
 
+const clamp = (x) => Math.max(0, Math.min(2, Number(x) || 0));
 const PAVED_MAX_UNPAVED = 0.2;   // "alleen verhard": hooguit 20% onverhard
 const MONOTONY_FREE_M = 5000;    // tot 5 km langs dezelfde weg is gratis
 const MONOTONY_STRENGTH = 0.25;  // hoe snel de straf groeit na de drempel
@@ -31,9 +32,11 @@ export function edgeCost(edge, prefs, weight) {
   let factor = 1;
 
   // Startwaarden; vermenigvuldigen houdt de factor vanzelf positief.
-  if (prefs.preferScenic) factor *= 1 - 0.4 * edge.scenic;        // 100% mooi voelt 40% korter
-  if (prefs.avoidBoring) factor *= 1 + 0.6 * edge.boring;         // 100% saai voelt 60% langer
-  if (prefs.surface === 'unpaved') factor *= 1 - 0.3 * edge.unpaved; // bospaden voelen 30% korter
+  // Sterktes 0..2 (schuifjes); 1 = de standaard hieronder.
+  const s = clamp(prefs.scenicStrength ?? 1), b = clamp(prefs.boringStrength ?? 1), u = clamp(prefs.unpavedStrength ?? 1);
+  if (prefs.preferScenic) factor *= 1 - 0.4 * s * edge.scenic;        // 100% mooi voelt 40% korter
+  if (prefs.avoidBoring) factor *= 1 + 0.6 * b * edge.boring;         // 100% saai voelt 60% langer
+  if (prefs.surface === 'unpaved') factor *= 1 - 0.3 * u * edge.unpaved; // bospaden voelen 30% korter
 
   return edge.length * (1 + weight * (factor - 1));
 }

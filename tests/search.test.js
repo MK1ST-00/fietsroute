@@ -34,6 +34,15 @@ test('een bosroute van +50% valt buiten de grens: dan de kortere, en relaxed', (
   assert.equal(r.relaxed, true);
 });
 
+test('instelbare omweg: met +60% mag de bosroute van +50% wel', () => {
+  const g = makeGraph({ 1: [0, 0], 2: [10, 0], 3: [5, 6] }, [
+    [1, 2, { length: 10000 }], [1, 3, { length: 7500, scenic: 1 }], [3, 2, { length: 7500, scenic: 1 }],
+  ]);
+  const r = findRoute(g, [1], [2], { ...neutral, preferScenic: true, scenicStrength: 2, maxDetour: 0.6 });
+  assert.deepEqual(r.nodeIds, [1, 3, 2]);
+  assert.equal(r.relaxed, false);
+});
+
 test('eentonigheid telt op over meerdere verbindingen', () => {
   // Boven: 4 × 3 km langs "Kanaal" (12 km). Onder: 4 × 3,1 km, steeds een andere weg.
   const g = makeGraph(

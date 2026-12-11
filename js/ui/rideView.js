@@ -26,7 +26,10 @@ function render() {
     label.textContent = 'Volg bordje';
     sign.textContent = signs[i]?.ref ?? '–';
   }
-  $('rideNext').textContent = signs[i + 1]?.ref ?? (state.phase === 'exit' || state.phase === 'done' ? '–' : 'B');
+  const hasExit = state.route.legs.some((l) => l.kind === 'exit');
+  $('rideNext').textContent = signs[i + 1]?.ref ?? (state.phase === 'exit' || state.phase === 'done' || !hasExit ? '–' : 'B');
+  const total = signs.length || 1;
+  $('rideBar').style.width = `${Math.min(100, (i / total) * 100)}%`;
   $('rideDist').textContent = state.phase === 'done' ? '' : km(state.distanceToNext);
   const rot = heading == null ? state.bearingToNext : state.bearingToNext - heading;
   $('rideArrow').style.transform = `rotate(${rot}deg)`;

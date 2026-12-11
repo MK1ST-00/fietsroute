@@ -38,6 +38,16 @@ test('kosten blijven positief, ook bij de mooiste verbinding', () => {
   assert.ok(edgeCost(edge({ scenic: 1, unpaved: 1 }), p, 1) > 0);
 });
 
+test('sterkte-schuifjes: 0 is neutraal, hoger weegt zwaarder', () => {
+  const e = edge({ scenic: 1, boring: 1 });
+  const base = { ...DEFAULT_PREFS, avoidBoring: false };
+  assert.equal(edgeCost(e, { ...base, scenicStrength: 0 }, 1), 1000);
+  assert.ok(edgeCost(e, { ...base, scenicStrength: 2 }, 1) < edgeCost(e, { ...base, scenicStrength: 1 }, 1));
+  const b = { ...DEFAULT_PREFS, preferScenic: false };
+  assert.ok(edgeCost(e, { ...b, boringStrength: 2 }, 1) > edgeCost(e, { ...b, boringStrength: 1 }, 1));
+  assert.ok(edgeCost(e, { ...base, scenicStrength: 2 }, 1) > 0);
+});
+
 test('eentonigheid: tot 5 km gratis, daarna steeds duurder', () => {
   assert.equal(monotonyPenalty(4000, 500), 0);
   const a = monotonyPenalty(5000, 1000);

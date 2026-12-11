@@ -73,6 +73,26 @@ function slim(el) {
   return el;
 }
 
+// Voorbewerkte tegels die de GitHub-workflow wekelijks naast de site zet.
+// Bestaat de map niet (lokaal ontwikkelen), dan valt de site terug op Overpass.
+let staticAvailable = null; // null = nog onbekend
+async function fetchStatic(key) {
+  if (staticAvailable === false) return null;
+  try {
+    if (staticAvailable === null) {
+      const idx = await fetch('data/index.json', { cache: 'no-cache' });
+      staticAvailable = idx.ok;
+      if (!idx.ok) return null;
+    }
+    const res = await fetch(`data/tiles/${key}.json`);
+    if (res.status === 404) return []; // tegel zonder knooppunten (zee, buitenland)
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Haalt de tegels één voor één op (de Overpass-limiet), uit de cache waar het kan.
  * @param {string[]} keys
@@ -87,7 +107,8 @@ export async function fetchTiles(keys, onProgress) {
     while (next < keys.length) {
       const i = next++;
       const cacheKey = `${CACHE_VERSION}:${keys[i]}`;
-      let els = await cache.get(cacheKey);
+      let els = await fetchStatic(keys[i]);
+      if (!els) els = await cache.get(cacheKey);
       if (!els) {
         els = (await fetchTile(keys[i])).map(slim);
         await cache.put(cacheKey, els);

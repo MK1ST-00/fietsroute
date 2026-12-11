@@ -3,96 +3,149 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f5d32">
   <title>Knooppuntenplanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <a class="skip" href="#plan">Naar de planknop</a>
   <div id="app">
-    <aside id="panel">
-      <header>
-        <h1><span class="sign sm">K</span> Knooppuntenplanner</h1>
+    <aside id="panel" aria-label="Route plannen">
+      <header class="brand">
+        <span class="sign" aria-hidden="true">K</span>
+        <div>
+          <h1>Knooppuntenplanner</h1>
+          <p>Mooie fietsroutes, bordje voor bordje</p>
+        </div>
       </header>
 
-      <div class="tabs" role="tablist">
-        <button class="tab active" data-mode="ab" role="tab">Van A naar B</button>
-        <button class="tab" data-mode="loop" role="tab">Rondje</button>
+      <div class="tabs" role="tablist" aria-label="Soort route">
+        <button class="tab active" data-mode="ab" role="tab" aria-selected="true" id="tab-ab">Van A naar B</button>
+        <button class="tab" data-mode="loop" role="tab" aria-selected="false" id="tab-loop">Rondje</button>
       </div>
 
-      <section class="mode mode-ab">
-        <label class="field">
-          <span>Van</span>
-          <input id="from" type="text" placeholder="Adres, plaats of tik een knooppunt" autocomplete="off">
-          <ul class="suggest" data-for="from"></ul>
-        </label>
-        <label class="field">
-          <span>Naar</span>
-          <input id="to" type="text" placeholder="Adres, plaats of tik een knooppunt" autocomplete="off">
-          <ul class="suggest" data-for="to"></ul>
-        </label>
+      <section class="card mode-ab" aria-labelledby="tab-ab">
+        <div class="field">
+          <label for="from">Van</label>
+          <div class="input-row">
+            <input id="from" type="text" placeholder="Adres, plaats of tik een knooppunt" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug-from" aria-autocomplete="list">
+            <button class="icon-btn" data-locate="from" type="button" title="Mijn locatie" aria-label="Gebruik mijn locatie als vertrekpunt">◎</button>
+          </div>
+          <ul class="suggest" id="sug-from" data-for="from" role="listbox"></ul>
+        </div>
+        <button class="swap" id="swap" type="button" aria-label="Van en naar omwisselen">⇅ omwisselen</button>
+        <div class="field">
+          <label for="to">Naar</label>
+          <input id="to" type="text" placeholder="Adres, plaats of tik een knooppunt" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug-to" aria-autocomplete="list">
+          <ul class="suggest" id="sug-to" data-for="to" role="listbox"></ul>
+        </div>
       </section>
 
-      <section class="mode mode-loop" hidden>
-        <label class="field">
-          <span>Start</span>
-          <input id="loopStart" type="text" placeholder="Adres, plaats of tik een knooppunt" autocomplete="off">
-          <ul class="suggest" data-for="loopStart"></ul>
-        </label>
-        <label class="field">
-          <span>Aantal km: <strong id="kmValue">40</strong></span>
-          <input id="km" type="range" min="10" max="150" step="5" value="40">
-        </label>
+      <section class="card mode-loop" hidden aria-labelledby="tab-loop">
+        <div class="field">
+          <label for="loopStart">Start en eind</label>
+          <div class="input-row">
+            <input id="loopStart" type="text" placeholder="Adres, plaats of tik een knooppunt" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug-loopStart" aria-autocomplete="list">
+            <button class="icon-btn" data-locate="loopStart" type="button" title="Mijn locatie" aria-label="Gebruik mijn locatie als startpunt">◎</button>
+          </div>
+          <ul class="suggest" id="sug-loopStart" data-for="loopStart" role="listbox"></ul>
+        </div>
+        <div class="field">
+          <label for="km">Lengte <output id="kmValue" for="km">40 km</output></label>
+          <input id="km" type="range" min="10" max="100" step="5" value="40">
+          <div class="presets" role="group" aria-label="Snelle keuze lengte">
+            <button type="button" data-km="20">20</button><button type="button" data-km="40">40</button><button type="button" data-km="60">60</button><button type="button" data-km="80">80</button>
+          </div>
+        </div>
       </section>
 
-      <fieldset class="prefs">
-        <legend>Ondergrond</legend>
-        <label><input type="radio" name="surface" value="paved"> Alleen verhard</label>
-        <label><input type="radio" name="surface" value="any" checked> Maakt niet uit</label>
-        <label><input type="radio" name="surface" value="unpaved"> Liefst onverhard</label>
-      </fieldset>
-      <fieldset class="prefs">
-        <legend>Voorkeuren</legend>
-        <label><input type="checkbox" id="preferScenic" checked> Liefst mooie stukken (bos, water, natuur)</label>
-        <label><input type="checkbox" id="avoidBoring" checked> Vermijd saaie stukken</label>
-        <label><input type="checkbox" id="avoidMonotony" checked> Vermijd eentonigheid (lang langs dezelfde weg)</label>
-      </fieldset>
+      <section class="card" aria-labelledby="h-bike">
+        <h2 id="h-bike">Fiets en ondergrond</h2>
+        <div class="seg" role="radiogroup" aria-label="Fietstype">
+          <label><input type="radio" name="bike" value="race"><span>Racefiets</span></label>
+          <label><input type="radio" name="bike" value="tour" checked><span>Toerfiets</span></label>
+          <label><input type="radio" name="bike" value="gravel"><span>Gravel / MTB</span></label>
+        </div>
+        <div class="seg small" role="radiogroup" aria-label="Ondergrond">
+          <label><input type="radio" name="surface" value="paved"><span>Alleen verhard</span></label>
+          <label><input type="radio" name="surface" value="any" checked><span>Maakt niet uit</span></label>
+          <label><input type="radio" name="surface" value="unpaved"><span>Liefst onverhard</span></label>
+        </div>
+      </section>
 
-      <div id="viaAvoid" class="chips" hidden></div>
+      <section class="card" aria-labelledby="h-prefs">
+        <h2 id="h-prefs">Wat vind je belangrijk?</h2>
+        <div class="slider">
+          <label for="scenic">Mooi: bos, water, natuur <output id="scenicOut" for="scenic"></output></label>
+          <input id="scenic" type="range" min="0" max="2" step="0.5" value="1">
+        </div>
+        <div class="slider">
+          <label for="boring">Saaie stukken vermijden <output id="boringOut" for="boring"></output></label>
+          <input id="boring" type="range" min="0" max="2" step="0.5" value="1">
+        </div>
+        <div class="slider">
+          <label for="monotony">Afwisseling (niet lang langs één weg) <output id="monotonyOut" for="monotony"></output></label>
+          <input id="monotony" type="range" min="0" max="2" step="0.5" value="1">
+        </div>
+        <div class="slider mode-ab">
+          <label for="detour">Mag hooguit langer zijn dan de kortste route <output id="detourOut" for="detour"></output></label>
+          <input id="detour" type="range" min="0" max="80" step="10" value="30">
+        </div>
+      </section>
+
+      <div id="viaAvoid" class="chips" hidden aria-label="Via en vermijd"></div>
 
       <div class="actions">
         <button id="plan" class="primary">Plan route</button>
         <button id="variant" class="secondary mode-loop" hidden>Andere variant</button>
       </div>
-      <p id="status" class="status" aria-live="polite"></p>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
 
-      <section id="result" hidden>
-        <div id="summary" class="summary"></div>
+      <section id="result" hidden aria-labelledby="h-result">
+        <h2 id="h-result" class="sr-only">Jouw route</h2>
+        <div class="stats" id="stats"></div>
         <div id="warnings"></div>
+        <figure class="profile">
+          <figcaption>Route van begin tot eind</figcaption>
+          <div id="band" class="band" role="img"></div>
+          <div class="legend">
+            <span><i class="c-mooi"></i>Mooi</span><span><i class="c-onverhard"></i>Onverhard</span><span><i class="c-saai"></i>Saai</span><span><i class="c-gewoon"></i>Gewoon</span><span><i class="c-aanloop"></i>Naar/van bordje</span>
+          </div>
+        </figure>
+        <div id="bars" class="bars"></div>
+        <label class="toggle"><input type="checkbox" id="colorMap" checked> Kleur de route op de kaart</label>
+        <h3>Bordjes</h3>
         <div id="signBar" class="signbar"></div>
         <button id="startRide" class="primary big">▶ Start onderweg</button>
       </section>
+
+      <footer class="foot">Kaart © OpenStreetMap-bijdragers · adressen PDOK · aanloop BRouter</footer>
     </aside>
 
-    <main id="map"></main>
+    <main id="map" aria-label="Kaart"></main>
   </div>
 
-  <div id="ride" hidden>
+  <div id="ride" hidden role="dialog" aria-label="Onderweg">
     <div class="ride-top">
       <button id="stopRide" class="ghost">✕ Stop</button>
       <span id="rideGps" class="gps">gps zoeken…</span>
     </div>
-    <div id="rideOff" class="offroute" hidden>
+    <div id="rideOff" class="offroute" hidden role="alert">
       Je zit naast de route
       <button id="replanHere" class="secondary">Plan vanaf hier</button>
     </div>
-    <div class="ride-main">
+    <div class="ride-main" aria-live="polite">
       <div id="rideLabel" class="ride-label">Volg bordje</div>
       <div id="rideSign" class="sign huge">–</div>
       <div class="ride-dir">
-        <div id="rideArrow" class="arrow">⬆</div>
+        <div id="rideArrow" class="arrow" aria-hidden="true">⬆</div>
         <div id="rideDist" class="dist">–</div>
       </div>
       <div class="ride-after">daarna <span id="rideNext" class="sign sm">–</span></div>
+      <div class="ride-progress"><div id="rideBar"></div></div>
     </div>
     <div id="rideMap"></div>
   </div>
